@@ -132,13 +132,16 @@
             display: flex;
             justify-content: space-around;
             margin-top: 10px;
-            font-size: 13px;
+            font-size: 11px;
+            flex-wrap: wrap;
+            gap: 8px;
         }
 
         .legend-item {
             display: flex;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
+            white-space: nowrap;
         }
 
         .legend-dot {
@@ -441,15 +444,15 @@
                 <div class="map-legend">
                     <div class="legend-item">
                         <div class="legend-dot locked"></div>
-                        <span>Заблокирован</span>
+                        <span>Замкнут</span>
                     </div>
                     <div class="legend-item">
                         <div class="legend-dot unlocked"></div>
-                        <span>Разблокирован</span>
+                        <span>Открыт</span>
                     </div>
                     <div class="legend-item">
                         <div class="legend-dot answered"></div>
-                        <span>Отвечен</span>
+                        <span>Готово</span>
                     </div>
                     <div class="legend-item">
                         <div class="legend-dot" style="background: #ff9800;"></div>
@@ -855,7 +858,8 @@
             }
 
             selectorMap = L.map('selectorMap', {
-                doubleClickZoom: false  // Disable double-click zoom for polygon drawing
+                doubleClickZoom: false,  // Disable double-click zoom for polygon drawing
+                maxZoom: 20  // Allow zooming in much closer
             }).setView([userLocation.lat, userLocation.lng], 15);
             
             // Add tile layer based on selected style
@@ -1084,6 +1088,9 @@
             }
 
             map = L.map('map').setView([userLocation.lat, userLocation.lng], 16);
+            
+            // Set max zoom to allow closer zooming
+            map.setMaxZoom(20);
             
             // Add tile layer based on selected style
             const tileUrls = {
