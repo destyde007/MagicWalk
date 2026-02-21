@@ -1,0 +1,2478 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Волшебная Прогулка</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 24px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .setup-screen, .map-selector-screen, .map-screen, .question-screen, .results-screen {
+            display: none;
+        }
+
+        .setup-screen.active, .map-selector-screen.active, .map-screen.active, .question-screen.active, .results-screen.active {
+            display: block;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .location-status {
+            background: #f0f4ff;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            color: #667eea;
+            font-size: 14px;
+        }
+
+        #map {
+            height: 400px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        .map-info {
+            background: #f0f4ff;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .map-legend {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .legend-dot.locked {
+            background: #f44336;
+        }
+
+        .legend-dot.unlocked {
+            background: #4caf50;
+        }
+
+        .legend-dot.answered {
+            background: #2196f3;
+        }
+
+        .legend-dot.current {
+            background: #ff9800;
+        }
+
+        .question-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        .question-text {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 20px;
+            font-weight: 600;
+            line-height: 1.5;
+        }
+
+        .proximity-warning {
+            background: #fff3cd;
+            color: #856404;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .proximity-ok {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option {
+            padding: 15px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+
+        .option:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .option.selected {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        .option.correct {
+            border-color: #4caf50;
+            background: #4caf50;
+            color: white;
+        }
+
+        .option.incorrect {
+            border-color: #f44336;
+            background: #f44336;
+            color: white;
+        }
+
+        .option.disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .results-summary {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .score {
+            font-size: 48px;
+            color: #667eea;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .score-text {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .feedback {
+            font-size: 16px;
+            color: #333;
+            margin-top: 15px;
+        }
+
+        .results-list {
+            margin-top: 30px;
+        }
+
+        .result-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .result-item.correct {
+            border-left: 4px solid #4caf50;
+        }
+
+        .result-item.incorrect {
+            border-left: 4px solid #f44336;
+        }
+
+        .result-question {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .result-answer {
+            font-size: 14px;
+            color: #666;
+        }
+
+        small {
+            color: #666;
+            margin-top: 5px;
+            display: block;
+            font-size: 13px;
+        }
+
+        .tool-btn {
+            padding: 10px 15px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .tool-btn:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .tool-btn.active {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        .question-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .timer-option-btn {
+            flex: 1;
+            padding: 12px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .timer-option-btn:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .timer-option-btn.active {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌟 Волшебная Прогулка</h1>
+        <p class="subtitle">Приключение ждёт тебя!</p>
+
+        <!-- Setup Screen -->
+        <div class="setup-screen active">
+            <div class="location-status" id="locationStatus">
+                📍 Определение вашего местоположения...
+            </div>
+            
+            <div class="input-group">
+                <label for="questionCount">Количество заданий (1-20)</label>
+                <input type="number" id="questionCount" min="1" max="20" value="10" placeholder="Введите количество заданий">
+            </div>
+
+            <div class="input-group">
+                <label>Ограничение по времени</label>
+                <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                    <button type="button" onclick="selectTimerOption(false)" id="noTimerBtn" class="timer-option-btn active">
+                        Без таймера
+                    </button>
+                    <button type="button" onclick="selectTimerOption(true)" id="withTimerBtn" class="timer-option-btn">
+                        С таймером
+                    </button>
+                </div>
+                <div id="timerSettings" style="display: none;">
+                    <label for="timerMinutes">Время (минуты): <span id="timerValue">30</span></label>
+                    <input type="range" id="timerMinutes" min="1" max="60" value="30" 
+                        style="width: 100%; height: 8px; border-radius: 5px; background: #ddd; outline: none;"
+                        oninput="document.getElementById('timerValue').textContent = this.value">
+                    <div style="display: flex; justify-content: space-between; font-size: 12px; color: #666; margin-top: 5px;">
+                        <span>1 мин</span>
+                        <span>60 мин</span>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn" id="startBtn" onclick="showMapSelector()" disabled>Выбрать область на карте</button>
+        </div>
+
+        <!-- Map Selector Screen -->
+        <div class="map-selector-screen">
+            <div class="map-info">
+                <div style="font-weight: 600; margin-bottom: 10px; font-size: 18px; color: #667eea;">✏️ Нарисуйте область для вопросов</div>
+                <div style="background: #e3f2fd; padding: 15px; border-radius: 10px; margin-bottom: 15px; border-left: 4px solid #2196f3;">
+                    <div style="font-weight: 600; margin-bottom: 8px; color: #1976d2;">📍 Как рисовать:</div>
+                    <div style="font-size: 14px; color: #0d47a1; line-height: 1.6;">
+                        1. <strong>Нажимайте</strong> на карту, чтобы добавить точки<br>
+                        2. Создайте свою форму любого размера<br>
+                        3. <strong>Двойной клик</strong> для завершения формы
+                    </div>
+                </div>
+            </div>
+
+            <div style="background: #f0f4ff; padding: 12px; border-radius: 10px; margin-bottom: 15px; text-align: center;">
+                <button onclick="clearDrawing()" class="tool-btn" style="background: #f44336; color: white; border-color: #f44336; display: inline-block; width: auto; padding: 10px 20px;">
+                    🗑️ Очистить и начать заново
+                </button>
+                <div id="drawingHint" style="margin-top: 10px; font-size: 13px; color: #667eea; font-weight: 600;">
+                    👆 Начните нажимать на карту ниже
+                </div>
+            </div>
+            
+            <div id="selectorMap" style="height: 400px; border-radius: 15px; margin-bottom: 20px; border: 3px dashed #667eea;"></div>
+            
+            <button class="btn" onclick="confirmAreaSelection()">Подтвердить область</button>
+            <button class="btn" onclick="backToSetup()" style="background: #6c757d; margin-top: 10px;">Назад</button>
+        </div>
+
+        <!-- Map Screen -->
+        <div class="map-screen">
+            <div class="map-info">
+                <div style="font-weight: 600; margin-bottom: 10px;">🗺️ Карта вопросов</div>
+                <div id="timerDisplay" style="display: none; background: #fff3cd; padding: 10px; border-radius: 8px; margin-bottom: 10px; text-align: center; font-weight: 600; color: #856404;">
+                    ⏱️ Осталось времени: <span id="timeRemaining">30:00</span>
+                </div>
+                <div id="starCounter" style="background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%); padding: 10px; border-radius: 8px; margin-bottom: 10px; text-align: center; font-weight: 600; color: #ff6b00; box-shadow: 0 3px 10px rgba(255,215,0,0.3);">
+                    ⭐ Звёзды: <span id="starsCount">0</span>/<span id="totalStarsCount">0</span>
+                </div>
+                <div style="font-size: 14px; color: #666; margin-bottom: 10px;">Подойдите к вопросу на расстояние 15м, чтобы разблокировать его</div>
+                
+                <div class="map-legend">
+                    <div class="legend-item">
+                        <div class="legend-dot locked"></div>
+                        <span>Заблокирован</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot unlocked"></div>
+                        <span>Разблокирован</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot answered"></div>
+                        <span>Отвечен</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background: #ff9800;"></div>
+                        <span>Пропущен</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="map"></div>
+            
+            <button class="btn" onclick="showResults()">Завершить викторину</button>
+        </div>
+
+        <!-- Question Screen -->
+        <div class="question-screen">
+            <div id="proximityStatus"></div>
+            
+            <div class="question-card">
+                <div class="question-text" id="questionText"></div>
+                <div class="options" id="optionsContainer"></div>
+            </div>
+
+            <button class="btn" onclick="backToMap()">Вернуться на карту</button>
+        </div>
+
+        <!-- Results Screen -->
+        <div class="results-screen">
+            <div class="results-summary">
+                <h2>🎉 Викторина завершена!</h2>
+                <div class="score" id="finalScore">0/5</div>
+                <div class="score-text">Правильных ответов</div>
+                <div class="feedback" id="feedback"></div>
+            </div>
+
+            <div class="results-list" id="resultsList"></div>
+
+            <button class="btn" onclick="resetGame()">Играть снова</button>
+        </div>
+    </div>
+
+    <script>
+        // Game state
+        let userLocation = null;
+        let map = null;
+        let selectorMap = null;
+        let selectionCircle = null;
+        let centerMarker = null;
+        let selectedCenter = null;
+        let userMarker = null;
+        let questionMarkers = [];
+        let radius = 500;
+        let questionCount = 5;
+        let questions = [];
+        let score = 0;
+        let watchId = null;
+        let currentHeading = 0;
+        let mapStyle = 'street';
+        let tileLayer = null;
+        let currentDrawingTool = 'polygon'; // Only polygon is available
+        let drawnShape = null;
+        let isDrawing = false;
+        let drawingPoints = [];
+        let timerEnabled = false;
+        let timerMinutes = 30;
+        let timerInterval = null;
+        let timeLeft = 0;
+        let starsCollected = 0;
+        let totalStars = 0;
+        const UNLOCK_DISTANCE = 15; // meters
+
+        // Challenge pool - physical and creative activities (NO QUIZ QUESTIONS)
+        const challengePool = [
+            // Physical Challenges
+            {
+                type: 'physical',
+                challenge: "Попрыгай на одной ноге 10 раз!",
+                icon: "🦘",
+                image: "https://images.unsplash.com/photo-1587731556938-38755b4803a6?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'physical',
+                challenge: "Покружись вокруг себя 5 раз!",
+                icon: "🌀",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'physical',
+                challenge: "Сделай 5 прыжков как лягушка!",
+                icon: "🐸",
+                image: "https://images.unsplash.com/photo-1535930891776-0c2dfb7fda1a?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'physical',
+                challenge: "Дотронься до носочков 10 раз!",
+                icon: "🤸",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'physical',
+                challenge: "Помаши руками как птица 15 секунд!",
+                icon: "🦅",
+                image: "https://images.unsplash.com/photo-1535930891776-0c2dfb7fda1a?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'physical',
+                challenge: "Походи как медведь 20 шагов!",
+                icon: "🐻",
+                image: "https://images.unsplash.com/photo-1589656966895-2f33e7653819?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'physical',
+                challenge: "Сделай 10 прыжков звездой!",
+                icon: "⭐",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'physical',
+                challenge: "Постой на одной ноге 15 секунд!",
+                icon: "🦩",
+                image: "https://images.unsplash.com/photo-1535930891776-0c2dfb7fda1a?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'physical',
+                challenge: "Пробеги вокруг дерева 3 раза!",
+                icon: "🏃",
+                image: "https://images.unsplash.com/photo-1589656966895-2f33e7653819?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'physical',
+                challenge: "Сделай 5 приседаний!",
+                icon: "💪",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'physical',
+                challenge: "Попрыгай как кенгуру 10 раз!",
+                icon: "🦘",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'physical',
+                challenge: "Походи на цыпочках 30 шагов!",
+                icon: "👣",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'physical',
+                challenge: "Похлопай в ладоши 20 раз!",
+                icon: "👏",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'physical',
+                challenge: "Попрыгай на месте как можно выше 5 раз!",
+                icon: "⬆️",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'physical',
+                challenge: "Сделай 3 кувырка в воздухе (руками)!",
+                icon: "🤸‍♀️",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            // Creative Challenges
+            {
+                type: 'creative',
+                challenge: "Спой свою любимую песню!",
+                icon: "🎤",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'creative',
+                challenge: "Покажи, как ходит принцесса!",
+                icon: "👸",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'creative',
+                challenge: "Изобрази котёнка!",
+                icon: "🐱",
+                image: "https://images.unsplash.com/photo-1535930891776-0c2dfb7fda1a?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'creative',
+                challenge: "Скажи 'Я самая крутая!' смешным голосом!",
+                icon: "🗣️",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'creative',
+                challenge: "Нарисуй смайлик в воздухе пальцем!",
+                icon: "🎨",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'creative',
+                challenge: "Притворись, что ты робот!",
+                icon: "🤖",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'creative',
+                challenge: "Изобрази бабочку!",
+                icon: "🦋",
+                image: "https://images.unsplash.com/photo-1535930891776-0c2dfb7fda1a?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'creative',
+                challenge: "Покажи, как прыгает зайчик!",
+                icon: "🐰",
+                image: "https://images.unsplash.com/photo-1535930891776-0c2dfb7fda1a?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'creative',
+                challenge: "Сделай смешную рожицу!",
+                icon: "😜",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'creative',
+                challenge: "Покажи, как летает самолёт!",
+                icon: "✈️",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'creative',
+                challenge: "Изобрази супергероя!",
+                icon: "🦸‍♀️",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'creative',
+                challenge: "Покажи, как танцует балерина!",
+                icon: "🩰",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'creative',
+                challenge: "Изобрази дерево на ветру!",
+                icon: "🌳",
+                image: "https://images.unsplash.com/photo-1589656966895-2f33e7653819?w=800&auto=format&fit=crop"
+            },
+            // Search/Collection Challenges
+            {
+                type: 'search',
+                challenge: "Найди что-нибудь жёлтое рядом!",
+                icon: "🔍",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'search',
+                challenge: "Найди что-нибудь красное рядом!",
+                icon: "🔍",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'search',
+                challenge: "Собери 3 листочка!",
+                icon: "🍃",
+                image: "https://images.unsplash.com/photo-1589656966895-2f33e7653819?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'search',
+                challenge: "Найди что-нибудь круглое!",
+                icon: "🔴",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'search',
+                challenge: "Найди камешек!",
+                icon: "🪨",
+                image: "https://images.unsplash.com/photo-1589656966895-2f33e7653819?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'search',
+                challenge: "Найди что-нибудь синее!",
+                icon: "🔵",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'search',
+                challenge: "Найди палочку!",
+                icon: "🦴",
+                image: "https://images.unsplash.com/photo-1589656966895-2f33e7653819?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'search',
+                challenge: "Найди цветочек!",
+                icon: "🌸",
+                image: "https://images.unsplash.com/photo-1589656966895-2f33e7653819?w=800&auto=format&fit=crop"
+            },
+            // Brain/Memory Challenges
+            {
+                type: 'brain',
+                challenge: "Назови 3 животных!",
+                icon: "🧠",
+                image: "https://images.unsplash.com/photo-1535930891776-0c2dfb7fda1a?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'brain',
+                challenge: "Посчитай от 10 до 1 в обратном порядке!",
+                icon: "🔢",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'brain',
+                challenge: "Назови 3 цвета!",
+                icon: "🌈",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'brain',
+                challenge: "Назови 3 фрукта!",
+                icon: "🍎",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'brain',
+                challenge: "Посчитай до 20!",
+                icon: "🔢",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'brain',
+                challenge: "Скажи алфавит от А до Е!",
+                icon: "🔤",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                type: 'brain',
+                challenge: "Назови 3 части тела!",
+                icon: "👤",
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            }
+        ];
+        // Initialize the game
+            {
+                question: "Как зовут отца Симбы в 'Короле Льве'?",
+                options: ["Шрам", "Муфаса", "Рафики"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1556103255-4443dbae8e5a?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "У какой диснеевской принцессы есть тигр по имени Раджа?",
+                options: ["Жасмин", "Белль", "Ариэль"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какое животное Балу из 'Книги джунглей'?",
+                options: ["Пантера", "Медведь", "Слон"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1589656966895-2f33e7653819?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут сестру Анны в 'Холодном сердце'?",
+                options: ["Эльза", "Рапунцель", "Моана"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1483381719261-1d7f82f8c364?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Что означает 'Акуна Матата'?",
+                options: ["Доброе утро", "Нет проблем", "Спасибо"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1516426122078-c23e76319801?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "В каком диснеевском фильме звучит песня 'Целый новый мир'?",
+                options: ["Аладдин", "Красавица и Чудовище", "Мулан"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут друга-рыбку Ариэль в 'Русалочке'?",
+                options: ["Себастьян", "Флаундер", "Скаттл"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут соседа Энди в 'Истории игрушек'?",
+                options: ["Сид", "Рекс", "Вуди"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1587731556938-38755b4803a6?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какое животное Тимон из 'Короля Льва'?",
+                options: ["Бородавочник", "Сурикат", "Гиена"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1535930891776-0c2dfb7fda1a?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какой персонаж Disney говорит 'Просто плыви дальше'?",
+                options: ["Немо", "Дори", "Марлин"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут дракона-спутника Мулан?",
+                options: ["Мушу", "Кри-Ки", "Хан"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1451772741724-d20990422508?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут отца Белль в 'Красавице и Чудовище'?",
+                options: ["Гастон", "Морис", "Люмьер"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Во что фея-крёстная превращает карету Золушки?",
+                options: ["Яблоко", "Тыква", "Арбуз"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1570043849279-7d0ca4675682?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какой гном в 'Белоснежке' носит очки?",
+                options: ["Док", "Ворчун", "Скромник"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1509310982748-a9f5a0a00c7f?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут хамелеона Рапунцель в 'Рапунцель'?",
+                options: ["Флинн", "Паскаль", "Максимус"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1576859898415-f53858c0de0a?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какого цвета платье Белль на балу?",
+                options: ["Розовое", "Синее", "Желтое"],
+                correct: 2,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут снеговика в 'Холодном сердце'?",
+                options: ["Олаф", "Свен", "Кристоф"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1483381719261-1d7f82f8c364?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Сколько сестёр у Ариэль?",
+                options: ["Пять", "Шесть", "Семь"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут лучшего друга Винни-Пуха?",
+                options: ["Иа-Иа", "Пятачок", "Тигра"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1587731556938-38755b4803a6?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Кто озвучивает Джинна в оригинальном 'Аладдине'?",
+                options: ["Робин Уильямс", "Том Хэнкс", "Эдди Мёрфи"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какой фрукт отравил Белоснежку?",
+                options: ["Груша", "Яблоко", "Апельсин"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1509310982748-a9f5a0a00c7f?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут коня Рапунцель?",
+                options: ["Максимус", "Паскаль", "Флинн"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1576859898415-f53858c0de0a?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Из какого материала сделан нос Пиноккио?",
+                options: ["Металл", "Дерево", "Пластик"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1587731556938-38755b4803a6?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут злодейку в '101 далматинец'?",
+                options: ["Малефисента", "Урсула", "Круэлла"],
+                correct: 2,
+                image: "https://images.unsplash.com/photo-1535930891776-0c2dfb7fda1a?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Кто является лучшим другом Бэмби?",
+                options: ["Топотун", "Цветочек", "Фалин"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1589656966895-2f33e7653819?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какой подарок хотела Ариэль на свой день рождения?",
+                options: ["Жемчужину", "Статую", "Вилку"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут крысу в 'Рататуе'?",
+                options: ["Реми", "Лингвини", "Эмиль"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1535930891776-0c2dfb7fda1a?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Сколько гномов у Белоснежки?",
+                options: ["Пять", "Шесть", "Семь"],
+                correct: 2,
+                image: "https://images.unsplash.com/photo-1509310982748-a9f5a0a00c7f?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут фею в 'Питере Пэне'?",
+                options: ["Динь-Динь", "Флора", "Фауна"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Где живёт Мулан?",
+                options: ["Япония", "Китай", "Корея"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1451772741724-d20990422508?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут главную героиню в 'Храброй сердцем'?",
+                options: ["Мерида", "Моана", "Мулан"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какое животное Абу в 'Аладдине'?",
+                options: ["Обезьяна", "Попугай", "Хорёк"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут злодея в 'Книге джунглей'?",
+                options: ["Шер-Хан", "Каа", "Король Луи"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1589656966895-2f33e7653819?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Сколько желаний может исполнить Джинн?",
+                options: ["Два", "Три", "Неограниченно"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут медведицу в 'Книге джунглей'?",
+                options: ["Багира", "Ракша", "Балу"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1589656966895-2f33e7653819?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Что теряет Золушка на балу?",
+                options: ["Туфельку", "Корону", "Перчатку"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1570043849279-7d0ca4675682?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут игрушечного ковбоя в 'Истории игрушек'?",
+                options: ["Вуди", "Базз", "Джесси"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1587731556938-38755b4803a6?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Кто украл голос Ариэль?",
+                options: ["Малефисента", "Урсула", "Готель"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какого цвета волосы у Ариэль?",
+                options: ["Блондинка", "Рыжие", "Чёрные"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут олененка, друга Бэмби?",
+                options: ["Фалин", "Топотун", "Цветочек"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1589656966895-2f33e7653819?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Кто помогает Золушке попасть на бал?",
+                options: ["Фея-крёстная", "Мачеха", "Принц"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1570043849279-7d0ca4675682?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какое прозвище у Флинна Райдера?",
+                options: ["Всадник без головы", "Юджин Фицхерберт", "Прекрасный принц"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1576859898415-f53858c0de0a?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут черепаху в 'В поисках Немо'?",
+                options: ["Дори", "Краш", "Брюс"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Что любит есть Винни-Пух?",
+                options: ["Мёд", "Яблоки", "Пирог"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1587731556938-38755b4803a6?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут злодейку в 'Рапунцель'?",
+                options: ["Малефисента", "Готель", "Урсула"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1576859898415-f53858c0de0a?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Кто является королём животных в 'Короле Льве'?",
+                options: ["Симба", "Муфаса", "Шрам"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1556103255-4443dbae8e5a?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут принца в 'Белоснежке'?",
+                options: ["Принц Филипп", "Принц Очарование", "Принц Флориан"],
+                correct: 2,
+                image: "https://images.unsplash.com/photo-1509310982748-a9f5a0a00c7f?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какого цвета платье Золушки на балу?",
+                options: ["Розовое", "Голубое", "Белое"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1570043849279-7d0ca4675682?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут принцессу-лягушку?",
+                options: ["Тиана", "Покахонтас", "Моана"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Кто является врагом Капитана Крюка?",
+                options: ["Питер Пэн", "Аладдин", "Геркулес"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут волшебницу в 'Спящей красавице'?",
+                options: ["Урсула", "Малефисента", "Мачеха"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Сколько лет спала Аврора?",
+                options: ["Сто лет", "Двадцать лет", "Один год"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут собаку Микки Мауса?",
+                options: ["Плуто", "Гуфи", "Дональд"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1587731556938-38755b4803a6?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Где происходит действие фильма 'Моана'?",
+                options: ["Африка", "Полинезия", "Австралия"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут вожака потерянных мальчишек в 'Питере Пэне'?",
+                options: ["Питер Пэн", "Майкл", "Джон"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какой инструмент играет Себастьян?",
+                options: ["Гитара", "Барабаны", "Труба"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут бурундуков Чипа и Дейла?",
+                options: ["Чип и Дейл", "Тик и Так", "Том и Джерри"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1535930891776-0c2dfb7fda1a?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Кто является лучшим другом Симбы?",
+                options: ["Тимон", "Пумба", "Нала"],
+                correct: 2,
+                image: "https://images.unsplash.com/photo-1556103255-4443dbae8e5a?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут курицу в 'Моане'?",
+                options: ["Хей-Хей", "Пуа", "Мауи"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какое животное Пумба?",
+                options: ["Сурикат", "Бородавочник", "Гиена"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1556103255-4443dbae8e5a?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут мышонка, друга Золушки?",
+                options: ["Микки", "Гас", "Джерри"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1570043849279-7d0ca4675682?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Кто такой Стич?",
+                options: ["Собака", "Инопланетянин", "Кот"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут девочку в 'Лило и Стич'?",
+                options: ["Лило", "Моана", "Ванеллопа"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какое число написано на машине Молнии МакКуина?",
+                options: ["95", "86", "51"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1587731556938-38755b4803a6?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут игрушечного космонавта в 'Истории игрушек'?",
+                options: ["Вуди", "Базз Лайтер", "Рекс"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1587731556938-38755b4803a6?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какую работу выполняет отец Мулан?",
+                options: ["Воин", "Фермер", "Торговец"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1451772741724-d20990422508?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут крокодила в 'Питере Пэне'?",
+                options: ["Тик-Так", "Снэп", "Крок"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Кто создал Пиноккио?",
+                options: ["Джузеппе", "Джепетто", "Джованни"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1587731556938-38755b4803a6?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут слонёнка с большими ушами?",
+                options: ["Дамбо", "Симба", "Бэмби"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1589656966895-2f33e7653819?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Сколько фей в 'Спящей красавице'?",
+                options: ["Две", "Три", "Четыре"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут полубога в 'Моане'?",
+                options: ["Мауи", "Таматоа", "Туи"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какого цвета туфельки Дороти в 'Волшебнике страны Оз'?",
+                options: ["Серебряные", "Рубиновые", "Золотые"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут няню детей в 'Питере Пэне'?",
+                options: ["Собака Нана", "Кошка Мари", "Птица Иаго"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какая планета родина Стича?",
+                options: ["Тура", "Квелта", "Юра"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут мальчика в 'Книге джунглей'?",
+                options: ["Маугли", "Акела", "Багира"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1589656966895-2f33e7653819?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какой цвет любит Рапунцель?",
+                options: ["Розовый", "Фиолетовый", "Зелёный"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1576859898415-f53858c0de0a?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут канделябр в 'Красавице и Чудовище'?",
+                options: ["Люмьер", "Когсворт", "Чип"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Кто помог Мулан стать воином?",
+                options: ["Мушу", "Отец", "Шан"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1451772741724-d20990422508?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут часы в 'Красавице и Чудовище'?",
+                options: ["Люмьер", "Когсворт", "Плюметт"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Сколько братьев у принца Ганса в 'Холодном сердце'?",
+                options: ["10", "12", "15"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1483381719261-1d7f82f8c364?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут оленя Кристофа?",
+                options: ["Олаф", "Свен", "Ганс"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1483381719261-1d7f82f8c364?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какой породы собака Леди?",
+                options: ["Кокер-спаниель", "Такса", "Пудель"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1535930891776-0c2dfb7fda1a?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут владельца игрушек в 'Истории игрушек'?",
+                options: ["Энди", "Сид", "Базз"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1587731556938-38755b4803a6?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Кто является наставником Геркулеса?",
+                options: ["Зевс", "Филоктет", "Аид"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут кота в 'Золушке'?",
+                options: ["Люцифер", "Гас", "Жак"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1570043849279-7d0ca4675682?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Сколько лет Эльзе когда она становится королевой?",
+                options: ["18", "21", "25"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1483381719261-1d7f82f8c364?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут рыбку отца Немо?",
+                options: ["Марлин", "Брюс", "Краш"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какого цвета шляпа у Белоснежки?",
+                options: ["Красная", "Синяя", "Жёлтая"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1509310982748-a9f5a0a00c7f?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут мышонка Микки?",
+                options: ["Микки Маус", "Дональд Дак", "Гуфи"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1587731556938-38755b4803a6?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Кто поёт песню 'Отпусти и забудь'?",
+                options: ["Анна", "Эльза", "Олаф"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1483381719261-1d7f82f8c364?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут робота в 'ВАЛЛ-И'?",
+                options: ["ВАЛЛ-И", "ЕВА", "М-О"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1587731556938-38755b4803a6?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Сколько лет спит Спящая красавица?",
+                options: ["50", "100", "150"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут принца в 'Русалочке'?",
+                options: ["Эрик", "Адам", "Филипп"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Что Ариэль коллекционирует?",
+                options: ["Жемчуг", "Человеческие предметы", "Ракушки"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут короля тритонов?",
+                options: ["Тритон", "Себастьян", "Эрик"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какой музыкальный инструмент играет Король Тритон?",
+                options: ["Трезубец", "Арфа", "Труба"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут лучшую подругу Рапунцель (хамелеон)?",
+                options: ["Максимус", "Паскаль", "Флинн"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1576859898415-f53858c0de0a?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какой магический предмет есть у Эльзы?",
+                options: ["Волшебная палочка", "Ледяные силы", "Корона"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1483381719261-1d7f82f8c364?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Кто озвучивает Базза Лайтера в русском дубляже?",
+                options: ["Дмитрий Назаров", "Константин Хабенский", "Владимир Машков"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1587731556938-38755b4803a6?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут мать Бэмби?",
+                options: ["Фалин", "Мама Бэмби", "Топотун"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1589656966895-2f33e7653819?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Кто является злодеем в 'Аладдине'?",
+                options: ["Джафар", "Джинн", "Абу"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут попугая Джафара?",
+                options: ["Яго", "Абу", "Раджа"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Сколько далматинцев в фильме '101 далматинец'?",
+                options: ["99", "101", "100"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1535930891776-0c2dfb7fda1a?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут медведя в 'Маугли'?",
+                options: ["Балу", "Багира", "Шер-Хан"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1589656966895-2f33e7653819?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какое животное Багира?",
+                options: ["Тигр", "Пантера", "Леопард"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1589656966895-2f33e7653819?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут принца в 'Красавице и Чудовище'?",
+                options: ["Адам", "Эрик", "Филипп"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Сколько лет было Ариэль?",
+                options: ["15", "16", "17"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут злодея в 'Геркулесе'?",
+                options: ["Аид", "Зевс", "Посейдон"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какого цвета платье Мериды?",
+                options: ["Синее", "Зелёное", "Красное"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут первого ребёнка Хелен Парр (Миссис Исключительная)?",
+                options: ["Вайолет", "Дэш", "Джек-Джек"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Кто является отцом Симбы?",
+                options: ["Шрам", "Муфаса", "Рафики"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1556103255-4443dbae8e5a?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут мудрую обезьяну в 'Короле Льве'?",
+                options: ["Рафики", "Зазу", "Эд"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1556103255-4443dbae8e5a?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какое оружие использует Мерида?",
+                options: ["Меч", "Лук и стрелы", "Копьё"],
+                correct: 1,
+                image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут ленивца в 'Зверополисе'?",
+                options: ["Флэш", "Ник", "Джуди"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1535930891776-0c2dfb7fda1a?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Кто главная героиня 'Зверополиса'?",
+                options: ["Джуди Хопс", "Газелла", "Беллуэзер"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1535930891776-0c2dfb7fda1a?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Как зовут лису в 'Зверополисе'?",
+                options: ["Ник Уайлд", "Флэш", "Клоухаузер"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1535930891776-0c2dfb7fda1a?w=800&auto=format&fit=crop"
+            },
+            {
+                question: "Какая профессия у Джуди в 'Зверополисе'?",
+                options: ["Полицейский", "Врач", "Учитель"],
+                correct: 0,
+                image: "https://images.unsplash.com/photo-1535930891776-0c2dfb7fda1a?w=800&auto=format&fit=crop"
+            }
+        ];
+
+        // Initialize the game
+        window.onload = function() {
+            getUserLocation();
+        };
+
+        // Get user's current location
+        function getUserLocation() {
+            if (!navigator.geolocation) {
+                document.getElementById('locationStatus').innerHTML = '❌ Геолокация не поддерживается вашим браузером';
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                position => {
+                    userLocation = {
+                        lat: position.coords.latitude,
+                        lng: position.coords.longitude
+                    };
+                    document.getElementById('locationStatus').innerHTML = 
+                        `✅ Местоположение найдено: ${userLocation.lat.toFixed(6)}, ${userLocation.lng.toFixed(6)}`;
+                    document.getElementById('startBtn').disabled = false;
+                },
+                error => {
+                    document.getElementById('locationStatus').innerHTML = 
+                        `❌ Ошибка: ${error.message}. Пожалуйста, разрешите доступ к местоположению.`;
+                }
+            );
+        }
+
+        // Select timer option
+        function selectTimerOption(enabled) {
+            timerEnabled = enabled;
+            
+            // Update button states
+            document.getElementById('noTimerBtn').classList.toggle('active', !enabled);
+            document.getElementById('withTimerBtn').classList.toggle('active', enabled);
+            
+            // Show/hide timer settings
+            document.getElementById('timerSettings').style.display = enabled ? 'block' : 'none';
+        }
+
+        // Show map selector screen
+        function showMapSelector() {
+            questionCount = parseInt(document.getElementById('questionCount').value);
+            mapStyle = 'street'; // Always use street map
+            
+            if (timerEnabled) {
+                timerMinutes = parseInt(document.getElementById('timerMinutes').value);
+            }
+            
+            if (!userLocation) {
+                alert('Пожалуйста, разрешите доступ к местоположению!');
+                return;
+            }
+
+            if (questionCount < 1 || questionCount > 20) {
+                alert('Пожалуйста, введите количество заданий от 1 до 20');
+                return;
+            }
+
+            showScreen('map-selector-screen');
+            initSelectorMap();
+        }
+
+        // Initialize the selector map
+        function initSelectorMap() {
+            if (selectorMap) {
+                selectorMap.remove();
+            }
+
+            selectorMap = L.map('selectorMap', {
+                doubleClickZoom: false  // Disable double-click zoom for polygon drawing
+            }).setView([userLocation.lat, userLocation.lng], 15);
+            
+            // Add tile layer based on selected style
+            const tileUrls = {
+                street: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                satellite: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+            };
+            
+            const attributions = {
+                street: '© OpenStreetMap contributors',
+                satellite: '© Esri, Maxar, Earthstar Geographics'
+            };
+            
+            L.tileLayer(tileUrls[mapStyle], {
+                attribution: attributions[mapStyle]
+            }).addTo(selectorMap);
+
+            // Add user location marker
+            L.marker([userLocation.lat, userLocation.lng], {
+                icon: L.divIcon({
+                    className: 'user-marker',
+                    html: '<div style="background: #2196f3; width: 16px; height: 16px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>',
+                    iconSize: [16, 16],
+                    iconAnchor: [8, 8]
+                })
+            }).addTo(selectorMap);
+
+            // Setup drawing interaction
+            setupDrawing();
+        }
+
+        // Clear drawn shape
+        function clearDrawing() {
+            if (drawnShape) {
+                selectorMap.removeLayer(drawnShape);
+                drawnShape = null;
+                selectedCenter = null;
+            }
+            isDrawing = false;
+            drawingPoints = [];
+            document.getElementById('drawingHint').textContent = '👆 Начните нажимать на карту ниже';
+        }
+
+        // Setup drawing interaction
+        function setupDrawing() {
+            let tempShape = null;
+
+            // Polygon uses click events
+            selectorMap.on('click', function(e) {
+                // Add point to polygon
+                drawingPoints.push(e.latlng);
+                
+                if (drawingPoints.length === 1) {
+                    isDrawing = true;
+                    if (drawnShape) {
+                        selectorMap.removeLayer(drawnShape);
+                        drawnShape = null;
+                    }
+                }
+                
+                // Draw temporary polygon
+                if (tempShape) {
+                    selectorMap.removeLayer(tempShape);
+                }
+                
+                if (drawingPoints.length >= 2) {
+                    tempShape = L.polygon(drawingPoints, {
+                        color: '#667eea',
+                        fillColor: '#667eea',
+                        fillOpacity: 0.2,
+                        weight: 3
+                    }).addTo(selectorMap);
+                } else if (drawingPoints.length === 1) {
+                    // Show a marker for the first point
+                    tempShape = L.circleMarker(drawingPoints[0], {
+                        radius: 5,
+                        color: '#667eea',
+                        fillColor: '#667eea',
+                        fillOpacity: 0.5
+                    }).addTo(selectorMap);
+                }
+            });
+
+            selectorMap.on('dblclick', function(e) {
+                L.DomEvent.stop(e);
+                
+                if (drawingPoints.length >= 3) {
+                    // Finish polygon
+                    if (tempShape) {
+                        selectorMap.removeLayer(tempShape);
+                    }
+                    
+                    drawnShape = L.polygon(drawingPoints, {
+                        color: '#667eea',
+                        fillColor: '#667eea',
+                        fillOpacity: 0.2,
+                        weight: 3
+                    }).addTo(selectorMap);
+                    
+                    // Calculate center
+                    const bounds = drawnShape.getBounds();
+                    selectedCenter = bounds.getCenter();
+                    
+                    isDrawing = false;
+                    drawingPoints = [];
+                    
+                    document.getElementById('drawingHint').textContent = '✓ Форма создана! Можете подтвердить или нарисовать заново';
+                }
+            });
+        }
+
+        // Update circle radius from slider (removed - no longer needed)
+        function updateCircleRadius(value) {
+            // This function is no longer used but kept for compatibility
+        }
+
+        // Confirm area selection and start game
+        function confirmAreaSelection() {
+            if (!drawnShape) {
+                alert('Пожалуйста, нарисуйте область на карте');
+                return;
+            }
+
+            if (!selectedCenter) {
+                alert('Ошибка: центр области не определён');
+                return;
+            }
+
+            startGame();
+        }
+
+        // Back to setup screen
+        function backToSetup() {
+            if (selectorMap) {
+                selectorMap.remove();
+                selectorMap = null;
+            }
+            showScreen('setup-screen');
+        }
+
+        // Start tracking user location
+        function startLocationTracking() {
+            if (navigator.geolocation) {
+                watchId = navigator.geolocation.watchPosition(
+                    position => {
+                        userLocation = {
+                            lat: position.coords.latitude,
+                            lng: position.coords.longitude
+                        };
+                        updateUserMarker();
+                        updateQuestionStatuses();
+                    },
+                    error => console.error('Location tracking error:', error),
+                    { enableHighAccuracy: true, maximumAge: 0 }
+                );
+            }
+        }
+
+        // Stop tracking user location
+        function stopLocationTracking() {
+            if (watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+            }
+        }
+
+        // Start the game
+        function startGame() {
+            if (!userLocation) {
+                alert('Пожалуйста, разрешите доступ к местоположению!');
+                return;
+            }
+
+            if (!selectedCenter) {
+                selectedCenter = {lat: userLocation.lat, lng: userLocation.lng};
+            }
+
+            // Get only challenges (100% challenges, no questions!)
+            const selectedChallenges = getRandomChallenges(questionCount).map(c => ({
+                ...c,
+                itemType: 'challenge'
+            }));
+            
+            // Use only challenges
+            questions = selectedChallenges;
+            
+            // Assign random locations to all items
+            questions.forEach((q, index) => {
+                q.id = index;
+                q.location = getRandomLocationInRadius(selectedCenter, radius);
+                q.distance = calculateDistance(userLocation, q.location);
+                q.unlocked = false;
+                q.answered = false;
+                q.userAnswer = null;
+            });
+
+            score = 0;
+            starsCollected = 0;
+            totalStars = questionCount; // Each item gives 1 star
+
+            // Clean up selector map
+            if (selectorMap) {
+                selectorMap.remove();
+                selectorMap = null;
+            }
+
+            showScreen('map-screen');
+            initMap();
+            startLocationTracking();
+            startCompassTracking();
+            
+            // Update star counter
+            document.getElementById('starsCount').textContent = starsCollected;
+            document.getElementById('totalStarsCount').textContent = totalStars;
+            
+            // Start timer if enabled
+            if (timerEnabled) {
+                startTimer();
+            }
+        }
+
+        // Initialize map
+        function initMap() {
+            if (map) {
+                map.remove();
+            }
+
+            map = L.map('map').setView([userLocation.lat, userLocation.lng], 16);
+            
+            // Add tile layer based on selected style
+            const tileUrls = {
+                street: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                satellite: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+            };
+            
+            const attributions = {
+                street: '© OpenStreetMap contributors',
+                satellite: '© Esri, Maxar, Earthstar Geographics'
+            };
+            
+            tileLayer = L.tileLayer(tileUrls[mapStyle], {
+                attribution: attributions[mapStyle]
+            }).addTo(map);
+
+            // Add user marker with compass arrow
+            userMarker = L.marker([userLocation.lat, userLocation.lng], {
+                icon: L.divIcon({
+                    className: 'user-marker',
+                    html: `<div style="position: relative; width: 40px; height: 40px;">
+                        <div style="background: rgba(33, 150, 243, 0.2); width: 40px; height: 40px; border-radius: 50%; border: 2px solid #2196f3; position: absolute; top: 0; left: 0;"></div>
+                        <div style="background: #2196f3; width: 16px; height: 16px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); position: absolute; top: 12px; left: 12px;"></div>
+                        <div id="compass-arrow" style="position: absolute; top: -5px; left: 16px; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 20px solid #ff5722; transform-origin: 4px 15px; transform: rotate(${currentHeading}deg); filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3));"></div>
+                    </div>`,
+                    iconSize: [40, 40],
+                    iconAnchor: [20, 20]
+                })
+            }).addTo(map);
+
+            // Add question markers
+            questions.forEach((q, index) => {
+                const color = q.answered ? '#2196f3' : (q.unlocked ? '#4caf50' : '#f44336');
+                const marker = L.marker([q.location.lat, q.location.lng], {
+                    icon: L.divIcon({
+                        className: 'question-marker',
+                        html: `<div style="background: ${color}; width: 30px; height: 30px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">${index + 1}</div>`,
+                        iconSize: [30, 30]
+                    })
+                }).addTo(map);
+
+                marker.on('click', () => openQuestion(index));
+                questionMarkers.push(marker);
+            });
+
+            // Draw the selected area shape on the game map
+            if (drawnShape) {
+                const shapeOptions = {
+                    color: '#667eea',
+                    fillColor: '#667eea',
+                    fillOpacity: 0.1,
+                    weight: 2
+                };
+
+                // Always polygon since we removed circle and rectangle
+                L.polygon(drawnShape.getLatLngs()[0], shapeOptions).addTo(map);
+            }
+
+            // Mark the center of selection area
+            L.marker([selectedCenter.lat, selectedCenter.lng], {
+                icon: L.divIcon({
+                    className: 'center-marker',
+                    html: '<div style="background: #ff5722; width: 12px; height: 12px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>',
+                    iconSize: [12, 12],
+                    iconAnchor: [6, 6]
+                })
+            }).addTo(map);
+        }
+
+        // Update user marker position
+        function updateUserMarker() {
+            if (userMarker && map) {
+                userMarker.setLatLng([userLocation.lat, userLocation.lng]);
+                userMarker.setIcon(L.divIcon({
+                    className: 'user-marker',
+                    html: `<div style="position: relative; width: 40px; height: 40px;">
+                        <div style="background: rgba(33, 150, 243, 0.2); width: 40px; height: 40px; border-radius: 50%; border: 2px solid #2196f3; position: absolute; top: 0; left: 0;"></div>
+                        <div style="background: #2196f3; width: 16px; height: 16px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); position: absolute; top: 12px; left: 12px;"></div>
+                        <div id="compass-arrow" style="position: absolute; top: -5px; left: 16px; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 20px solid #ff5722; transform-origin: 4px 15px; transform: rotate(${currentHeading}deg); filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3));"></div>
+                    </div>`,
+                    iconSize: [40, 40],
+                    iconAnchor: [20, 20]
+                }));
+            }
+        }
+
+        // Update question unlock statuses
+        function updateQuestionStatuses() {
+            questions.forEach((q, index) => {
+                if (!q.answered) {
+                    q.distance = calculateDistance(userLocation, q.location);
+                    const wasUnlocked = q.unlocked;
+                    q.unlocked = q.distance <= UNLOCK_DISTANCE;
+                    
+                    if (q.unlocked !== wasUnlocked) {
+                        updateMarkerColor(index);
+                    }
+                }
+            });
+        }
+
+        // Start tracking device compass/orientation
+        function startCompassTracking() {
+            if ('ondeviceorientationabsolute' in window) {
+                window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+            } else if ('ondeviceorientation' in window) {
+                window.addEventListener('deviceorientation', handleOrientation, true);
+            }
+        }
+
+        // Stop tracking device compass/orientation
+        function stopCompassTracking() {
+            window.removeEventListener('deviceorientationabsolute', handleOrientation, true);
+            window.removeEventListener('deviceorientation', handleOrientation, true);
+        }
+
+        // Handle device orientation changes
+        function handleOrientation(event) {
+            let heading = event.webkitCompassHeading || event.alpha;
+            
+            if (heading !== null && heading !== undefined) {
+                // For iOS: webkitCompassHeading gives true north
+                // For Android: alpha needs to be inverted
+                if (event.webkitCompassHeading) {
+                    currentHeading = heading;
+                } else {
+                    currentHeading = 360 - heading;
+                }
+                
+                updateUserMarker();
+            }
+        }
+
+        // Update marker color
+        function updateMarkerColor(index) {
+            const q = questions[index];
+            let color;
+            
+            if (q.skipped) {
+                color = '#ff9800'; // Orange for skipped
+            } else if (q.answered) {
+                color = '#2196f3'; // Blue for answered
+            } else if (q.unlocked) {
+                color = '#4caf50'; // Green for unlocked
+            } else {
+                color = '#f44336'; // Red for locked
+            }
+            
+            if (questionMarkers[index]) {
+                questionMarkers[index].setIcon(L.divIcon({
+                    className: 'question-marker',
+                    html: `<div style="background: ${color}; width: 30px; height: 30px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">${index + 1}</div>`,
+                    iconSize: [30, 30]
+                }));
+            }
+        }
+
+        // Open question
+        function openQuestion(index) {
+            const q = questions[index];
+            
+            if (q.answered) {
+                alert('Вы уже ответили на этот вопрос!');
+                return;
+            }
+
+            if (!q.unlocked) {
+                showQuestionOptions(index);
+                return;
+            }
+
+            showQuestion(index);
+        }
+
+        // Show options for locked question
+        function showQuestionOptions(index) {
+            const q = questions[index];
+            const distance = q.distance.toFixed(1);
+            
+            const message = `Вопрос ${index + 1} заблокирован\n\nРасстояние: ${distance}м (нужно: ${UNLOCK_DISTANCE}м)\n\nЧто вы хотите сделать?`;
+            
+            // Create custom dialog with options
+            const dialog = document.createElement('div');
+            dialog.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.7);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 10000;
+            `;
+            
+            dialog.innerHTML = `
+                <div style="background: white; border-radius: 20px; padding: 30px; max-width: 400px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
+                    <h3 style="color: #667eea; margin-bottom: 15px; text-align: center;">Вопрос ${index + 1} заблокирован 🔒</h3>
+                    <p style="text-align: center; margin-bottom: 20px; color: #666;">
+                        Расстояние: <strong>${distance}м</strong> (нужно: ${UNLOCK_DISTANCE}м)
+                    </p>
+                    <button onclick="skipQuestion(${index})" style="width: 100%; padding: 15px; margin-bottom: 10px; background: #ff9800; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer;">
+                        ⏭️ Пропустить вопрос
+                    </button>
+                    <button onclick="relocateQuestion(${index})" style="width: 100%; padding: 15px; margin-bottom: 10px; background: #2196f3; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer;">
+                        📍 Переместить в новое место
+                    </button>
+                    <button onclick="closeQuestionDialog()" style="width: 100%; padding: 15px; background: #6c757d; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer;">
+                        ❌ Отмена
+                    </button>
+                </div>
+            `;
+            
+            dialog.id = 'questionDialog';
+            document.body.appendChild(dialog);
+        }
+
+        // Close question options dialog
+        function closeQuestionDialog() {
+            const dialog = document.getElementById('questionDialog');
+            if (dialog) {
+                dialog.remove();
+            }
+        }
+
+        // Skip question
+        function skipQuestion(index) {
+            const q = questions[index];
+            q.skipped = true;
+            q.answered = true; // Mark as "answered" so it can't be clicked again
+            
+            // Update marker to show it's skipped
+            updateMarkerColor(index);
+            
+            closeQuestionDialog();
+            
+            alert(`Вопрос ${index + 1} пропущен`);
+        }
+
+        // Relocate question to new random location
+        function relocateQuestion(index) {
+            const q = questions[index];
+            
+            // Generate new location
+            q.location = getRandomLocationInRadius(selectedCenter, radius);
+            q.distance = calculateDistance(userLocation, q.location);
+            q.unlocked = q.distance <= UNLOCK_DISTANCE;
+            
+            // Update marker position
+            if (questionMarkers[index]) {
+                questionMarkers[index].setLatLng([q.location.lat, q.location.lng]);
+                updateMarkerColor(index);
+            }
+            
+            closeQuestionDialog();
+            
+            alert(`Вопрос ${index + 1} перемещён в новое место!\nНовое расстояние: ${q.distance.toFixed(1)}м`);
+        }
+
+        // Show question screen
+        function showQuestion(index) {
+            const item = questions[index];
+            
+            document.getElementById('proximityStatus').innerHTML = `
+                <div class="proximity-ok">
+                    ✅ ${item.itemType === 'challenge' ? 'Задание' : 'Вопрос'} ${index + 1} разблокирован! Расстояние: ${item.distance.toFixed(1)}м
+                </div>
+            `;
+            
+            const questionCard = document.querySelector('.question-card');
+            
+            if (item.itemType === 'challenge') {
+                // Show challenge
+                questionCard.innerHTML = `
+                    <img src="${item.image}" alt="Задание ${index + 1}" class="question-image" onerror="this.style.display='none'">
+                    <div style="text-align: center; font-size: 48px; margin-bottom: 15px;">${item.icon}</div>
+                    <div class="question-text" style="text-align: center; color: #ff9800;">${item.challenge}</div>
+                    <div style="text-align: center; margin-top: 25px;">
+                        <button onclick="completeChallenge(${index}, true)" style="padding: 15px 30px; margin: 10px; background: #4caf50; color: white; border: none; border-radius: 10px; font-size: 18px; font-weight: 600; cursor: pointer;">
+                            ✅ Выполнила!
+                        </button>
+                        <button onclick="completeChallenge(${index}, false)" style="padding: 15px 30px; margin: 10px; background: #f44336; color: white; border: none; border-radius: 10px; font-size: 18px; font-weight: 600; cursor: pointer;">
+                            ❌ Не получилось
+                        </button>
+                    </div>
+                `;
+            } else {
+                // Show question
+                questionCard.innerHTML = `
+                    <img src="${item.image}" alt="Вопрос ${index + 1}" class="question-image" onerror="this.style.display='none'">
+                    <div class="question-text">${item.question}</div>
+                    <div class="options" id="optionsContainer"></div>
+                `;
+                
+                const optionsContainer = document.getElementById('optionsContainer');
+                
+                item.options.forEach((option, optIndex) => {
+                    const optionDiv = document.createElement('div');
+                    optionDiv.className = 'option';
+                    optionDiv.textContent = option;
+                    optionDiv.onclick = () => selectAnswer(index, optIndex);
+                    optionsContainer.appendChild(optionDiv);
+                });
+            }
+
+            showScreen('question-screen');
+        }
+
+        // Complete challenge
+        function completeChallenge(index, success) {
+            const challenge = questions[index];
+            challenge.answered = true;
+            challenge.userAnswer = success;
+            
+            if (success) {
+                score++;
+                starsCollected++;
+                showStarAnimation();
+            }
+            
+            updateMarkerColor(index);
+            
+            setTimeout(() => {
+                backToMap();
+            }, success ? 1500 : 1000);
+        }
+
+        // Show star collection animation
+        function showStarAnimation() {
+            const star = document.createElement('div');
+            star.innerHTML = '⭐';
+            star.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                font-size: 100px;
+                z-index: 10000;
+                animation: collectStar 1.5s ease-out forwards;
+            `;
+            
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes collectStar {
+                    0% { transform: translate(-50%, -50%) scale(0); opacity: 1; }
+                    50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+                    100% { transform: translate(-50%, -150%) scale(0.5); opacity: 0; }
+                }
+            `;
+            
+            document.head.appendChild(style);
+            document.body.appendChild(star);
+            
+            setTimeout(() => {
+                star.remove();
+                style.remove();
+            }, 1500);
+        }
+
+        // Handle answer selection
+        function selectAnswer(questionIndex, selectedIndex) {
+            const question = questions[questionIndex];
+            const options = document.querySelectorAll('.option');
+            
+            // Disable all options
+            options.forEach(opt => {
+                opt.classList.add('disabled');
+                opt.onclick = null;
+            });
+
+            // Mark correct and incorrect
+            options[question.correct].classList.add('correct');
+            if (selectedIndex !== question.correct) {
+                options[selectedIndex].classList.add('incorrect');
+            } else {
+                score++;
+                starsCollected++;
+                showStarAnimation();
+            }
+
+            // Store answer
+            question.answered = true;
+            question.userAnswer = selectedIndex;
+
+            // Update marker
+            updateMarkerColor(questionIndex);
+
+            // Show result and go back after delay
+            setTimeout(() => {
+                backToMap();
+            }, 2000);
+        }
+
+        // Back to map
+        function backToMap() {
+            // Update star counter
+            document.getElementById('starsCount').textContent = starsCollected;
+            showScreen('map-screen');
+        }
+
+        // Get random challenges from pool
+        function getRandomChallenges(count) {
+            const shuffled = [...challengePool].sort(() => Math.random() - 0.5);
+            return shuffled.slice(0, count).map(c => ({...c}));
+        }
+
+        // Check if a point is inside a polygon using ray casting algorithm
+        function isPointInPolygon(point, polygonLatLngs) {
+            const x = point.lat;
+            const y = point.lng;
+            let inside = false;
+
+            for (let i = 0, j = polygonLatLngs.length - 1; i < polygonLatLngs.length; j = i++) {
+                const xi = polygonLatLngs[i].lat, yi = polygonLatLngs[i].lng;
+                const xj = polygonLatLngs[j].lat, yj = polygonLatLngs[j].lng;
+
+                const intersect = ((yi > y) !== (yj > y)) &&
+                    (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
+                if (intersect) inside = !inside;
+            }
+            return inside;
+        }
+
+        // Generate random location strictly within the drawn polygon
+        function getRandomLocationInRadius(center, radiusInMeters) {
+            if (!drawnShape) {
+                // Fallback to simple circle around center
+                const radiusInDegrees = 500 / 111320;
+                const u = Math.random();
+                const v = Math.random();
+                const w = radiusInDegrees * Math.sqrt(u);
+                const t = 2 * Math.PI * v;
+                return {
+                    lat: center.lat + w * Math.cos(t),
+                    lng: center.lng + w * Math.sin(t) / Math.cos(center.lat * Math.PI / 180)
+                };
+            }
+
+            const bounds = drawnShape.getBounds();
+            const polygonLatLngs = drawnShape.getLatLngs()[0];
+
+            const south = bounds.getSouth();
+            const north = bounds.getNorth();
+            const west = bounds.getWest();
+            const east = bounds.getEast();
+
+            let attempts = 0;
+            const maxAttempts = 500;
+
+            while (attempts < maxAttempts) {
+                const lat = south + Math.random() * (north - south);
+                const lng = west + Math.random() * (east - west);
+                const candidate = L.latLng(lat, lng);
+
+                if (isPointInPolygon(candidate, polygonLatLngs)) {
+                    return { lat, lng };
+                }
+                attempts++;
+            }
+
+            // Last resort: return the center of the polygon
+            return { lat: center.lat, lng: center.lng };
+        }
+
+        // Calculate distance between two points
+        function calculateDistance(point1, point2) {
+            const R = 6371e3;
+            const φ1 = point1.lat * Math.PI / 180;
+            const φ2 = point2.lat * Math.PI / 180;
+            const Δφ = (point2.lat - point1.lat) * Math.PI / 180;
+            const Δλ = (point2.lng - point1.lng) * Math.PI / 180;
+
+            const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+                    Math.cos(φ1) * Math.cos(φ2) *
+                    Math.sin(Δλ/2) * Math.sin(Δλ/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+
+            return R * c;
+        }
+
+        // Start timer
+        function startTimer() {
+            timeLeft = timerMinutes * 60; // Convert to seconds
+            document.getElementById('timerDisplay').style.display = 'block';
+            updateTimerDisplay();
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                
+                if (timeLeft <= 0) {
+                    stopTimer();
+                    alert('⏰ Время вышло! Викторина завершена.');
+                    showResults();
+                }
+            }, 1000);
+        }
+
+        // Stop timer
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        // Update timer display
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            const display = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            document.getElementById('timeRemaining').textContent = display;
+            
+            // Change color when time is running out
+            const timerDisplay = document.getElementById('timerDisplay');
+            if (timeLeft <= 60) {
+                timerDisplay.style.background = '#f8d7da';
+                timerDisplay.style.color = '#721c24';
+            } else if (timeLeft <= 300) {
+                timerDisplay.style.background = '#fff3cd';
+                timerDisplay.style.color = '#856404';
+            }
+        }
+
+        // Show results screen
+        function showResults() {
+            stopLocationTracking();
+            stopCompassTracking();
+            stopTimer();
+            
+            const answeredCount = questions.filter(q => q.answered && !q.skipped).length;
+            const skippedCount = questions.filter(q => q.skipped).length;
+            const totalQuestions = questions.length;
+            
+            // Calculate badge/achievement
+            let badge = '';
+            let badgeEmoji = '';
+            const starPercentage = (starsCollected / totalStars) * 100;
+            
+            if (starPercentage === 100) {
+                badge = 'ВОЛШЕБНИЦА!';
+                badgeEmoji = '🏆';
+            } else if (starPercentage >= 80) {
+                badge = 'СУПЕР ЗВЕЗДА!';
+                badgeEmoji = '🌟';
+            } else if (starPercentage >= 60) {
+                badge = 'ОТЛИЧНО!';
+                badgeEmoji = '⭐';
+            } else if (starPercentage >= 40) {
+                badge = 'МОЛОДЕЦ!';
+                badgeEmoji = '🎯';
+            } else {
+                badge = 'ХОРОШАЯ ПОПЫТКА!';
+                badgeEmoji = '🎮';
+            }
+            
+            document.getElementById('finalScore').innerHTML = `
+                <div style="font-size: 60px; margin-bottom: 10px;">${badgeEmoji}</div>
+                <div style="font-size: 32px; color: #667eea; margin-bottom: 15px;">${badge}</div>
+                <div style="font-size: 48px; color: #ffd700;">⭐ ${starsCollected}/${totalStars}</div>
+            `;
+            
+            // Update score text
+            const scoreText = document.querySelector('.score-text');
+            let statusText = `Собрано звёзд<br><span style="font-size: 14px; color: #999;">Отвечено: ${answeredCount} из ${totalQuestions}`;
+            if (skippedCount > 0) {
+                statusText += `<br>Пропущено: ${skippedCount}`;
+            }
+            statusText += `</span>`;
+            scoreText.innerHTML = statusText;
+            
+            let feedback = '';
+            if (answeredCount === 0) {
+                feedback = "Попробуй ещё раз! Ты сможешь! 🎮";
+            } else {
+                if (starPercentage === 100) {
+                    feedback = "УРА! Ты собрала все звёзды! Ты настоящая чемпионка! 🎉🎊✨";
+                } else if (starPercentage >= 80) {
+                    feedback = "Отличная работа! Ты почти собрала все звёзды! 🌟💫";
+                } else if (starPercentage >= 60) {
+                    feedback = "Хорошо! Продолжай в том же духе! 🎈";
+                } else {
+                    feedback = "Неплохо! В следующий раз получится ещё лучше! 🌈";
+                }
+                
+                // Add note if not all challenges were completed
+                const unansweredCount = totalQuestions - answeredCount - skippedCount;
+                if (unansweredCount > 0) {
+                    feedback += `\n\nНе успела: ${unansweredCount} ${unansweredCount === 1 ? 'задание' : unansweredCount < 5 ? 'задания' : 'заданий'}.`;
+                }
+                if (skippedCount > 0) {
+                    feedback += `\nПропущено: ${skippedCount}.`;
+                }
+            }
+            
+            document.getElementById('feedback').textContent = feedback;
+            
+            // Show detailed results
+            const resultsList = document.getElementById('resultsList');
+            resultsList.innerHTML = '<h3 style="margin-bottom: 15px;">Твои результаты:</h3>';
+            
+            questions.forEach((item, index) => {
+                if (item.answered && !item.skipped) {
+                    const resultItem = document.createElement('div');
+                    
+                    if (item.itemType === 'challenge') {
+                        // Show challenge result
+                        const success = item.userAnswer === true;
+                        resultItem.className = `result-item ${success ? 'correct' : 'incorrect'}`;
+                        resultItem.innerHTML = `
+                            <div style="font-size: 32px; text-align: center; margin-bottom: 10px;">${item.icon}</div>
+                            <div class="result-question">${index + 1}. ${item.challenge}</div>
+                            <div class="result-answer">
+                                ${success ? '✅ Выполнено! ⭐' : '❌ Не получилось'}
+                            </div>
+                        `;
+                    } else {
+                        // Show question result
+                        const isCorrect = item.userAnswer === item.correct;
+                        resultItem.className = `result-item ${isCorrect ? 'correct' : 'incorrect'}`;
+                        resultItem.innerHTML = `
+                            <div class="result-question">${index + 1}. ${item.question}</div>
+                            <div class="result-answer">
+                                Ответ: ${item.options[item.userAnswer]} ${isCorrect ? '✓ ⭐' : '✗'}<br>
+                                ${!isCorrect ? `Правильно: ${item.options[item.correct]}` : ''}
+                            </div>
+                        `;
+                    }
+                    resultsList.appendChild(resultItem);
+                } else if (item.skipped) {
+                    const resultItem = document.createElement('div');
+                    resultItem.className = 'result-item';
+                    resultItem.style.borderLeft = '4px solid #ff9800';
+                    const text = item.itemType === 'challenge' ? item.challenge : item.question;
+                    resultItem.innerHTML = `
+                        <div class="result-question">${index + 1}. ${text}</div>
+                        <div class="result-answer" style="color: #ff9800;">
+                            ⏭️ Пропущено
+                        </div>
+                    `;
+                    resultsList.appendChild(resultItem);
+                }
+            });
+
+            showScreen('results-screen');
+        }
+
+        // Reset game
+        function resetGame() {
+            stopLocationTracking();
+            stopCompassTracking();
+            stopTimer();
+            questions = [];
+            questionMarkers = [];
+            score = 0;
+            starsCollected = 0;
+            totalStars = 0;
+            currentHeading = 0;
+            selectedCenter = null;
+            timerEnabled = false;
+            timerMinutes = 30;
+            timeLeft = 0;
+            if (map) {
+                map.remove();
+                map = null;
+            }
+            if (selectorMap) {
+                selectorMap.remove();
+                selectorMap = null;
+            }
+            document.getElementById('timerDisplay').style.display = 'none';
+            showScreen('setup-screen');
+            getUserLocation();
+        }
+
+        // Show specific screen
+        function showScreen(screenClass) {
+            document.querySelectorAll('.setup-screen, .map-selector-screen, .map-screen, .question-screen, .results-screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.querySelector(`.${screenClass}`).classList.add('active');
+        }
+    </script>
+</body>
+</html>
